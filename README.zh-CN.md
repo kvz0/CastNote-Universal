@@ -12,6 +12,8 @@
 
 适合观看外语视频、在线课程和学习教程，减少一直盯着字幕的需要。目前提供 Microsoft Edge 原生扩展（Manifest V3）和适用于 iPhone、iPad 的 Safari Userscript 两个版本。
 
+**实时同步字幕朗读：** 支持同步朗读[沉浸式翻译（Immersive Translate）](https://immersivetranslate.com/)生成的字幕，尽量减少额外延迟；也支持对视频内置的可获取字幕轨进行 GPT 预读翻译及朗读。语音可选择免费的系统自带语音或 Google Gemini Live API，字幕翻译可使用 OpenAI GPT API。
+
 ## 下载与平台支持
 
 | 版本 | 版本号 | 下载 / 源码 |

@@ -12,6 +12,8 @@ GPTによる動画字幕の先読み翻訳、Gemini Live音声、システム音
 
 外国語の動画やオンライン講座を、自分の理解しやすい言語で聴きながら学習するためのツールです。Microsoft Edge向け拡張機能（Manifest V3）と、iPhone・iPadのSafari向けUserscriptの2種類を公開しています。
 
+**リアルタイム字幕読み上げ：** [Immersive Translate（沉浸式翻訳）](https://immersivetranslate.com/)で翻訳された字幕を、動画の再生に合わせて遅延を極力抑えて読み上げます。動画に内蔵された取得可能な字幕トラックのGPT先読み翻訳・読み上げにも対応します。音声には無料のシステム標準読み上げ機能またはGoogle Gemini Live API、字幕翻訳にはOpenAI GPT APIを利用できます。
+
 ## ダウンロード・対応環境
 
 | エディション | バージョン | ダウンロード・ソース |

@@ -12,6 +12,8 @@ A universal AI-powered video subtitle translator and reader with GPT pre-transla
 
 Designed for watching foreign-language videos, online courses and educational content without having to constantly read subtitles. Two editions are available: the Microsoft Edge extension (Manifest V3) and a Safari Userscript for iPhone and iPad.
 
+**Real-time subtitle reading:** Read subtitles translated by [Immersive Translate](https://immersivetranslate.com/) in sync with video playback with minimal added latency, or use a video’s accessible built-in subtitle tracks for GPT pre-translation and reading. Choose free built-in system TTS or Google Gemini Live (API) for speech, and use the OpenAI GPT API for subtitle translation.
+
 ## Downloads & supported platforms
 
 | Edition | Version | Download / source |
