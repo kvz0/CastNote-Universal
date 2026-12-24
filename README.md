@@ -1,10 +1,10 @@
 # CastNote-Universal
 
-This project is based on the original CastNote, with extended features, improved functionality, and multi-platform support. It is released under the MIT License.
-Special thanks to the original author of CastNote.
+A universal AI-powered video subtitle translator and reader with GPT pre-translation, Gemini Live voice, system TTS, and synchronized playback.
+This project is based on the original CastNote and was developed and extended using ChatGPT.
 
-本プロジェクトは、オリジナルの CastNote をベースに、機能の拡張・改善およびマルチプラットフォーム対応を行った派生プロジェクトです。MITライセンスの下で公開されています。
-CastNote の原作者に深く感謝いたします。
+GPTによる動画字幕の先読み翻訳、Gemini Live音声、システム音声による読み上げ、動画と音声の同期再生に対応した汎用字幕翻訳ツール。
+本プロジェクトは、オリジナルのCastNoteをベースに、ChatGPTを用いて開発・機能拡張したものです。
 
-本项目基于原版 CastNote 进行二次开发，在原有基础上进行了功能扩展、优化及多平台适配，并采用 MIT 许可证开源发布。
-特别感谢 CastNote 的原作者。
+一款通用 AI 视频字幕翻译与朗读工具，支持 GPT 字幕预读翻译、Gemini Live 语音、免费系统语音及视频与朗读同步播放。
+本项目基于原版 CastNote，由 ChatGPT 进行二次开发及功能扩展。
