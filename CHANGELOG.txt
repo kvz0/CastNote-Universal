@@ -1,0 +1,207 @@
+CastNote Universal v4.9.48 — Edge + Safari Userscripts
+
+【4.9.48 新增：模型自动发现（Edge / Safari 同步）】
+• Gemini TTS 保留并明确提供 gemini-3.8-flash-lite-tts（默认预设）与 gemini-3.8-flash-tts。旧版已有这两个预设；本版将 TTS 模型下拉框改为与 GPT、Live 相同的“候选列表 + 自定义文本输入”，解除后台仅允许 3.8 两个固定型号的限制。
+• 自动获取：OpenAI GET https://api.openai.com/v1/models；Gemini GET https://generativelanguage.googleapis.com/v1beta/models。使用各自已保存的 API Key，处理分页并去重。只发送认证与模型列表请求，不发送字幕或生成音频。没有额外模型目录服务。
+• 自动分类：GPT 根据模型 ID 筛选文本候选（排除明显的语音、图像、嵌入等专用模型）；Gemini TTS 根据 TTS 型号名称筛选，Live 根据 Live/native-audio 名称或 bidiGenerateContent 能力筛选。模型列表属于候选，不代表每个模型都兼容本插件生成接口，或可实际生成音频。
+• 自动刷新：首次检测到视频并恢复设置后，已保存 Key 的服务自动查询；打开面板、网页重新获得焦点、Safari 保存 Key 时也会检查。前台展开面板每小时检查一次；成功列表缓存有效期 24 小时，过期后自动重新查询。失败保留上次成功列表，自动重试间隔至少 5 分钟（下次检查时）。每个模型框下方都有“刷新模型列表”，可立即请求，不必等待 24 小时。
+• 选择模型：展开相应的 GPT 翻译或 Gemini Live / TTS 设置，选择自动列表中的模型，或选“自定义（手动输入）”直接填写模型 ID。刷新仅更新候选列表，不改变正在使用或保存的模型，不自动选最新/更贵模型，不自动重新生成已有缓存。未被 API 返回的内置预设仍显示并标注“未列出的预设”，当前模型不在返回列表时也会提示；如果列表缺失或服务失败，手动输入仍可用。
+• 本地缓存：模型列表缓存与当前 Key 指纹匹配；不在列表缓存中存储原始 Key。Key 变更后重新获取。Safari 非安全上下文若不支持 Web Crypto 指纹计算，则仅在当前脚本实例中缓存模型列表。
+• 兼容范围：OpenAI 翻译仍走 Chat Completions（JSON 输出）；Gemini Live 仍走 v1beta BidiGenerateContent WebSocket；TTS 仍走 v1beta Interactions 并检查音频格式。TTS 根据明确选定的引擎路由，而不是固定版本号。只改模型名字、且新模型兼容当前协议时，不需要再更新插件；若厂商修改 API 路径、认证、消息格式、音频格式或模型不兼容现有参数，仍需要适配。列表不保证账户权限、额度、模型价格或实际可调用性。旧模型下架后，请自行选新型号。
+• 安全：Edge 继续由后台使用扩展私有存储中的 Key；Safari 通过 GM.xmlHttpRequest，允许列表 GET 的固定 HTTPS 路径，Key 放请求头，不写入 URL 或网页缓存。原有字幕预读、音频缓存、备份、语言选择、系统语音逻辑及缓存键保持不变。
+• 本版测试：两版 JS 语法检查通过；模拟 API 验证分页、模型分类、去重、24 小时缓存命中、手动刷新、失败回退、Key 更换与未来 TTS 型号路由。Safari 脚本在 Chromium 模拟 Userscripts 环境中验证旧设置保留、候选列表和预设标识、TTS 手动输入/下拉选择保存、刷新失败回退。未使用真实 API Key 或真实 Safari/Edge 设备验证云端生成，模型实际可用性需使用自己的 Key 确认。
+• 官方文档：https://ai.google.dev/api/models ；https://platform.openai.com/docs/api-reference/models/list ；https://ai.google.dev/gemini-api/docs/speech-generation
+
+【Safari Userscripts 适配说明】
+• Edge 和 Safari 同步升级为 4.9.48。提供独立单文件 CastNote-Safari-v4.9.48.user.js，不需要另外复制 background.js、content.js 或其他 JS 文件。
+• 适用目标：iPhone / iPad / macOS Safari 的 Userscripts 扩展（quoid）。使用其 GM.getValue、GM.setValue、GM.xmlHttpRequest 接口，脚本运行于 content 隔离环境。没有 Edge 工具栏设置页；API Key 在视频面板内的独立密码输入框保存或删除。
+• 沿用 4.9.47 字幕识别、VTT/SRT/TTML 导入、原字幕/GPT 翻译、系统语音/Gemini Live/TTS、预读、字幕显示、等待朗读完成、语言和音色区分缓存、全片缓存、缓存删除及备份恢复逻辑。仅在检测到网页视频时显示面板。保留触屏拖动和滚动，并增加旧 Safari 的折叠区滚动兼容样式。
+• OpenAI 与 Gemini TTS 的 HTTPS 请求通过 Userscripts 的 GM.xmlHttpRequest 发出；Gemini Live 继续使用浏览器原生 WebSocket。生成 API 请求格式沿用原版；4.9.48 增加模型列表 GET 请求。
+• Safari 的请求队列和临时限流状态仅在当前页面/播放器 frame 内共享，不是 Edge 的跨标签页后台队列。请勿同时在多个视频页执行大量云端任务。
+
+【Safari 安装：iPhone / iPad】
+1. 在 App Store 安装 Userscripts（开发者：Justin Wasack；项目：https://github.com/quoid/userscripts）。打开 App，设置脚本保存目录（Set Userscripts Directory）。
+2. 从本 ZIP 解压出 CastNote-Safari-v4.9.48.user.js，使用“文件”（ファイル）App 将该文件复制到步骤 1 选定的脚本目录。也可以直接下载单文件版后复制。保留 .user.js 后缀，不要复制整个 Edge 扩展文件夹。
+3. 打开 iOS/iPadOS 设置 → App → Safari → 扩展（機能拡張）→ Userscripts，允许扩展并授予需要的网页访问权限。旧系统的路径可能为 设置 → Safari → 扩展。嵌入播放器的来源也需要相应权限。仅对信任的网站授权。
+4. 在 Safari 打开视频网页，点击地址栏的扩展菜单并打开 Userscripts，确认 CastNote Universal Safari 已启用。添加或覆盖脚本后至少打开一次 Userscripts 弹窗让它重新读取文件，再刷新网页。
+5. 网页检测到 video 元素后显示圆形面板。展开面板，选择已有字幕或 GPT 翻译、朗读语言、系统语音或 Gemini；需要云端服务时点击面板中的 API Key 设置，输入并保存相应密钥。点击“开始”，必要时手动播放视频以授权音频。
+6. 升级时停止朗读，用新脚本覆盖旧文件并关闭其他旧版 CastNote 脚本。打开 Userscripts 弹窗后刷新网页。GM 存储是否继承旧版取决于脚本管理器和脚本身份；首次使用应检查 Key 和设置，不自动迁移 Edge 密钥。
+macOS Safari 同样使用 Userscripts 设置的脚本目录（或其编辑器），确认 Safari 扩展权限，打开弹窗后刷新。
+
+【Safari 存储、备份和隐私】
+• Key 和设置通过 Userscripts 的 GM 存储保存，不写入网页 localStorage、字幕缓存或备份。只在可信网页内配置 Key。Edge 与 Safari 的设置不自动同步。
+• 字幕与音频缓存使用播放器网页来源的 IndexedDB（含原有 ADPCM / PCM 格式），不属于跨网站共享的扩展私有存储。网页同源脚本可能访问网页来源存储；不要在不可信页面缓存私密字幕。iOS 存储配额、隐私浏览和清理网站数据可能影响缓存。
+• 从视频面板打开缓存备份管理，选择当前视频或该播放器来源全部缓存；支持 .castnote 和 .castnote.jsonl 分卷备份、下载或系统分享（支持时）、文件导入。Safari 不使用桌面 Edge 的目录授权功能。导入时仅恢复匹配当前播放器来源的记录；先停止其他视频的朗读。必要时刷新页面。
+• 使用 GPT 或 Gemini 时会向相应服务传送字幕并可能产生 API 费用；全片缓存只针对已取得的字幕。没有增加下载视频、提取受保护媒体或绕过 DRM 的功能。
+
+【Safari 兼容性与验证范围】
+• 系统语音依赖系统语言/声音、Safari 用户手势和网页播放限制；不会预生成系统语音音频。Gemini Live WebSocket 可能受网站 CSP 或网络策略限制；可尝试原版支持的 Gemini TTS 或系统语音（不保证账号提供相应模型）。
+• iOS 通常不允许网页精确调整媒体音量，静音和恢复原声仍沿用原逻辑。原生全屏、画中画、后台标签页、锁屏、跨域嵌入播放器、隐藏/受保护的字幕轨可能限制功能。建议在 Safari 网页内联播放并保持页面前台。只有实时当前句而无后续时间轴时仍无法提前预读。
+• 4.9.47 新增脚本曾通过 Node.js 语法检查，并用模拟 GM 接口检查 Key 保存/状态、设置读写、GPT 请求转发及 Gemini 本地端口缺少 Key 的错误路径。浏览器自动化测试网页导航被环境策略阻止；未完成实际 Safari、真实网站、真实 API、系统语音或完整缓存备份的端到端测试。保留原版的历史测试记录，不将其视为 Safari 实机验证。
+
+【Edge 安装】
+按下方原版 Edge 安装步骤操作：选择解压后含 manifest.json 的目录。Safari 单文件脚本不会被 Edge 扩展加载。
+
+============================================================
+以下为原 Edge v4.9.47 说明及历史记录（旧版描述以对应版本为准）。
+============================================================
+
+CastNote Universal Edge v4.9.47
+
+4.9.47 字幕预读兼容性（本地测试版）
+
+• 扩展了沉浸式翻译双语浮层、Netflix、YouTube、Prime Video 及通用播放器的字幕识别。优先使用导入文件和可读字幕轨。网页有更长、内容匹配的时间轴时，可补充滚动预读。只有当前句的网页无法提供未显示的后续译文。
+• 面板显示后续字幕数、最远字幕起点和云端音频就绪数，GPT 模式还显示译文就绪数。最远起点不代表音频连续可播放时长。系统语音仍然按句朗读。
+• 已有字幕模式建议先试自动识别和 60 秒预读。原文与译文语言不同或短句无法判断时，可手动指定已有字幕语言。字幕语言仅有中文、日文和英文。
+• YouTube 桌面观看页可打开网站的“显示文字记录”，再勾选“读取已展开的 YouTube 文字记录”并开始朗读。该选项默认关闭，仅在当前页面有效。需要同时显示匹配的字幕。结束时间用相邻条目估算，列表不完整时只使用可核对的部分。该功能与网页临时字幕列表均不用于全片缓存。
+• 两种模式在上传文件前可选“下次导入的字幕行”。双语文件可选择仅首行或仅末行，单行条目保留。多行断句请选择全部行或导入单语文件。支持 SRT、VTT 与简单 TTML（包括扩展名 .ttml2）。
+• 选择 GPT 翻译或 Gemini 语音会按设置将相关字幕发送至对应的云端服务，可能产生 API 费用。未新增权限，不读取其他扩展私有存储。缓存兼容 4.9.46。
+• 建议升级前先备份数据，覆盖原扩展目录后重新加载并刷新视频页。无需清除缓存。避免同时启动新旧版本。
+• 在本地 Chromium 测试页面核对结构和实际播放流程。网站结构与云服务均为模拟，尚未在真实登录片源或正式 Edge 扩展环境中实测。原版说明提到另附字幕预读兼容性与验证报告，但本次上传的 ZIP 未包含该报告。
+
+以下为历史版本说明，功能以最新版本为准。
+
+4.9.46 多语言与音色缓存（本地测试版）
+
+• 已有字幕和 GPT 译文共享 Gemini 语音缓存。匹配条件为视频标识、朗读语言、引擎、语音模型、音色和规范化后的文字。朗读速度不参与缓存键。仅时间点相同或语义近似时不会混用。保持“保存翻译及云端语音缓存”开启以便复用。
+• 切换语言、引擎、语音模型或音色后分别保存并读取。切回已有组合时优先读缓存。首次选择新组合时可能需要收费合成。面板按语言、引擎、语音模型和音色分别统计本页语音命中次数。按原操作方式，部分设置切换会停止朗读，重新点击开始即可。
+• 语言未确定时，已有字幕不会借用 GPT 的目标语言。自动识别跟踪播放器唯一显示中的字幕轨语言或网页明确的语言标签。网页只显示文字且不提供明确语言信息时，建议手动指定字幕语言。
+• 预读与全片缓存使用同一套校验，异步结果须与对应的语言和音色配置匹配。已支持同一次 Gemini TTS 响应中的多段合规音频。空响应、无效格式或不完整响应不会写入语音缓存。
+• 可读取旧版中语言、模型、音色、文本和引擎标记匹配的已验证语音。GPT 文本新增原文语言区分，换音色不必重译。旧版译文未记录原文语言，仅在原文语言未确定时尝试兼容读取。已识别或指定原文语言时首次可能重新翻译并产生费用。已有字幕不调用 GPT，也不把网页文字当成 GPT 译文。
+• 不需要清空旧缓存。新旧记录共同占用原容量，超过限额仍可能被淘汰。按语言清理包含该语言所有音色和模型。新备份请用 4.9.46 或以上兼容版本恢复。系统语音仍不保存音频。
+• 建议升级前先备份，再把文件覆盖到原扩展目录，重新加载扩展并刷新视频页。切勿同时运行两个版本。
+• 在本地 Chromium 网页使用模拟扩展消息和模拟 API 响应，测试了语言、音色、模型、字幕来源、旧缓存、备份及限流恢复，未使用真实 Edge 或在线服务。
+
+以下为历史版本和安装说明。
+
+4.9.45 限流修正版（本地测试）
+• 旧版把两个服务的限流、配额、权限等问题合并显示。新提示会显示服务、状态码、原因和临时冷却时间。显示的是发生错误时的等待时长。
+• 扩展后台分别控制 OpenAI 和 Gemini，播放、预读、全片缓存、多个页面共享各自服务的速率。OpenAI 翻译请求通常至少间隔 1 秒，最多 1 路。Gemini Live 与 TTS 共享语音请求间隔，通常至少 750 毫秒，最多 2 路。全片缓存从 1 路开始，限流后降为单路。这是扩展策略，并非账号实际额度。全片合成可能变慢。
+• 收到临时限流时采用约 5 / 10 / 20 / 40 / 60 秒的递增等待，加入少量随机延迟，服务端要求等待更久时按更长时间处理。冷却时间会在浏览器会话中保留，不存储原始错误响应。已有缓存可以继续使用。播放等候仍保留超时上限，长时间限流可能导致跳句。
+• GPT 起播或紧急补译时，在预读范围内合并最多 6 条，每批仍只发送缺失的字幕。Gemini 有时间轴且开启等待时，启动阶段遇限流后会给相邻短句预留最多约 3.5 秒的额外缓冲。
+• 对明确的密钥错误、权限拒绝、额度耗尽停止本次任务的相关自动重试。更正密钥、权限或账单后停止并重新开始，必要时等待约 1 分钟或刷新页面。已有字幕直接朗读不需要 OpenAI。
+• 模拟测试覆盖 GPT、Live、TTS、限流恢复、硬性错误、全片缓存和重播。没有使用真实账号或在线 API，未在实际 Edge 扩展环境验证。
+
+4.9.44 测试版
+已有字幕按新条目开始时间朗读，避免在重叠区重复合成。后续音频就绪数表示预读窗口内已准备好的后续条目。快速查缓存时减少不必要的暂停。开启等待且首句生成较慢时，可能多缓冲约 2.5 秒。手选文字与唯一显示中的同语言原生字幕轨当前句完全匹配时，Gemini 可预读该轨后续字幕，可能提前产生 API 费用。仅有实时文字、没有可读时间轴也没有缓存时，仍需逐句合成。系统语音不缓存音频。
+以下包含历史版本说明，旧版本行为以最新说明为准。已经做过本地模拟和 Chromium 网页测试，未在实际 Edge 或在线 API 上验证。
+
+安装：
+1. 解压 ZIP 文件。
+2. Edge 地址栏输入 edge://extensions/ 。
+3. 打开“开发人员模式”（开发者模式 / 開発者モード）。
+4. 点击“加载解压缩的扩展”（Load unpacked / 展開して読み込み），选择包含 manifest.json 的 CastNote-Edge-v4.9.47 文件夹。
+5. 刷新视频网页。检测到视频后才显示操作面板。
+6. 关闭旧 Userscript 或旧版本扩展，避免重复朗读。
+
+API Key：在 Edge 工具栏扩展图标或视频面板的 API Key 设置中输入，保存在扩展本地。原 Userscript 的 Key 和设置需要重新设置一次。
+
+保留：已有翻译字幕自动识别/手动选择，GPT 原字幕预翻译（15/30/60/120/180 秒与全片），VTT/SRT 导入，系统语音/Gemini Live，语速/语言/原声调节，等待朗读结束自动暂停/恢复，设置保存。
+
+全片预翻译只针对已取得的字幕，不等于下载全部视频或预生成全部语音。已完成的翻译与 Gemini Live 音频可持久保存，重复播放时优先读取缓存；仅未命中时调用 API。模型列表沿用源文件，是否可用取决于 API 账户及服务商。无字幕轨的网页需导入 VTT/SRT 或使用已有翻译字幕。
+
+注意：扩展需要在 HTTP/HTTPS 网页中检测视频及字幕；云端功能会发送字幕至 OpenAI 或 Google。仅在受信任的浏览器扩展设置页输入 Key。
+
+新版界面：收起为 36×36 像素圆形按钮；点击展开/收起，按住圆形按钮或展开后的标题栏拖动。位置与展开状态随设置保存。展开面板宽 258 像素，高度最多 460 像素（随窗口缩小）。
+升级：如需保留 API Key 和设置，请用新版文件覆盖原扩展文件夹内的文件（不要删除旧扩展），再在 Edge 扩展页点击重新加载，然后刷新视频网页。
+
+界面语言：展开圆形面板后，在“开始”旁边选择中文 / 日本語 / English，也可从扩展设置页切换。语言选择自动保存，和字幕及朗读语言独立。服务商返回的原始错误详情不会强制翻译。
+
+新版 4.8.14：设置面板底部默认开启“保存翻译及云端语音缓存”。显示本次会话的持久缓存命中次数（同页已预翻译的内存字幕直接复用，不重复计数）。按视频地址/字幕内容/语言/模型/音色区分缓存；语速仅在本地播放时调整，无需重新生成云端语音。保存已完整返回的 Gemini 音频，不缓存中断的响应。系统语音不使用 API，不保存系统语音音频。约 128 MB 本地容量（按记录估算），超限自动淘汰旧记录，浏览器存储限制可能使实际容量更低。“清除本地缓存”按所选范围删除此扩展的字幕及语音缓存，不清除 API Key 或其他设置。隐私：翻译文本和音频留存在本地扩展存储，云端仅收到未命中的请求。若视频地址改变或浏览器删除缓存，可能重新调用 API。
+4.8.14 语言缓存：中文、日文、英文的翻译内存及持久缓存按输出语言隔离；Gemini 音频按输出语言、文本、模型、音色隔离。GPT 模式切换语言时停止旧语言朗读并自动使用新语言缓存，缺失才翻译；切回时复用已有记录。已有 v4.7.5 持久缓存键兼容。外部字幕模式须在字幕提供方切换语言后重新开始。本地缓存命中统计显示当前输出语言的会话计数。切换界面语言不影响输出语言缓存。清除本地缓存可选择当前语言或全部语言。
+测试：模拟 API、音频及持久存储接口验证语言切换与并发响应隔离；未进行真实 Edge/Safari 或真实 IndexedDB 浏览器测试。
+
+
+v4.8.14: Cache backup/restore (local .castnote.jsonl parts, ~24 MiB each). Open the backup manager from the reader or extension settings. Choose a folder in desktop Edge when supported, then save selected/all cached videos; otherwise download parts. Playback remains IndexedDB-based. Restore merges without overwriting, skips entries over configured capacity, and does not migrate keys or API settings. Files contain subtitle/audio and video identifiers; keep private. Close/stop other video readers during backup/restore; reload playback tabs after importing. Safari userscript imports at the original player origin. Matching video/source URLs and generation settings are necessary for cache reuse.
+
+4.8.14: “视频播放时显示GPT翻译字幕”仅在 GPT 预翻译模式下显示与生效。已有字幕模式只朗读，不重复叠加字幕。关闭仅隐藏本插件字幕，不影响朗读或缓存。
+Show GPT-translated subtitles during video playback: available only in GPT mode; existing-subtitle mode reads without duplicating on-screen subtitles. Does not hide subtitles from other extensions.
+
+4.8.14: 新字幕和云端语音在写入前验证；已验证缓存播放时只核对标记、格式、键及时间窗口。旧文本首次读取迁移；旧未验证音频仍不直接播放。关闭等待朗读时，切换字幕/进入空档会停止过期语音，迟到的有效云端响应仅缓存。当前字幕缓存读取不等待上一句的云端生成。无缓存且网络慢时可能跳过字幕。
+
+
+v4.8.14: GPT subtitle mode prepares up to six nearby Gemini speech clips (within 30 seconds). With wait-for-speech enabled, the initial cloud cache miss can pause playback for up to 30 seconds while preparing the first three cues. Subsequent holds wait only for actual speech, not API generation/verification. Late verified clips are cached but not played outside their subtitle window. Existing on-screen subtitles without a future timeline cannot be prefetched.
+
+4.8.14: 缓存删除四种范围：当前视频/当前输出语言、当前视频/全部语言、全部视频/当前输出语言、全部视频/全部语言。每种范围同时清除匹配的文本和云端音频，涵盖所有历史格式、模型与音色；显示实际删除记录数量及估算释放容量。不删除外部备份、API Key 或设置。Safari 仅当前播放器来源的 IndexedDB；其他网站分别操作。删除前停止其他标签页的读者或备份导入，以免重新写入。当前视频使用既有 videoScope 标识；变更过的地址可能需用更广范围清除。
+
+4.8.14 全片字幕＋音频缓存：点击面板缓存区按钮，确认费用后从当前播放位置所在/后续字幕开始，最后补齐此前字幕。独立于播放器的 GPT 与 Gemini 任务逐批处理，已验证并保存的记录跳过；可点击停止并再次继续。打开页面及切换视频/语言/模型/音色时自动检查数据库，并定期更新。完整度按所选 GPT/Gemini 配置与已取得字幕计数，不保证动态字幕轨包含全片；需要时导入完整 VTT/SRT。系统语音不能缓存；按钮生成的是 Gemini 语音，即使当前使用系统语音。任务依赖网页保持打开，浏览器可能暂停后台网页。缓存容量不足、异常返回或 API 失败时会显示不完整。
+
+4.8.14: Audio cache estimates display the actual PCM/ADPCM format and current Base64 budget. Opus is explicitly unavailable; previous Opus preferences restore as ADPCM. Existing caches are unchanged.
+
+4.8.14: 新增 IMA ADPCM 4-bit 16/12/8 kHz 三档。24 kHz 和自动模式保留；16 kHz 推荐，12 kHz 节省空间，8 kHz 接近电话音质。新保存的 Gemini 音频先低通滤波再重采样（降低采样率时），按记录采样率解码播放。首次播放原始 PCM 不变。沿用 Base64/IndexedDB、原缓存键和备份格式；已有缓存不重新压缩，切换压缩方式不会强制重新调用 API。容量按所选采样率估算。PCM 保留源采样率。Opus 仍不可用。
+4.8.14: Adds ADPCM 16/12/8 kHz, with anti-alias filtering before downsampling. Automatic remains 24 kHz. Existing entries and backups are reused unchanged; selected compression applies to new Gemini audio only. PCM preserves source rate. Estimates include current Base64 accounting, excluding record overhead.
+
+4.9.0 — Hybrid cache / 混合缓存 / 混合キャッシュ
+PCM remains Base64; newly compressed IMA ADPCM (24/16/12/8 kHz) is stored as ArrayBuffer in IndexedDB. Legacy ADPCM migrates on read without re-encoding. Edge extension messages use transient Base64 transport, never persisted for ADPCM. Mixed archive parts (.castnote) contain JSON metadata and raw ADPCM bytes with per-record CRC32; PCM/text-only parts retain the existing .castnote.jsonl format. Both archive formats can be imported. Existing verification rules and keys remain unchanged. New estimates use raw bytes for ADPCM and the original Base64 budget for PCM. Old archives still import; new binary parts require 4.9.0 or later.
+
+4.9.17 — Audio cache options / 音频缓存选项 / 音声キャッシュ設定
+ADPCM 16 kHz is the default for new audio. Removed automatic and unavailable Opus choices; existing explicit PCM/ADPCM settings are retained, obsolete preferences use 16 kHz. Existing cached audio and backups remain readable without recompression.
+默认 ADPCM 4-bit 16 kHz；移除自动及未实现的 Opus 选项。旧自动设置迁移为 16 kHz；其他有效设置和已有缓存保留。
+既定値は ADPCM 4-bit 16 kHz。自動選択と未対応の選択肢を削除。既存の有効な設定とキャッシュは維持します。
+
+4.9.17: 固定容量 128/256/512 MB、1/2/3/5/10 GB、无限、自定义 MiB 或 GiB。GB 按 GiB 计算，容量为字幕和音频的合计上限，与压缩格式无关；预计纯语音时长随压缩格式变化。无限取消插件容量淘汰，不绕过浏览器或磁盘限制。旧 3/5/10 小时预设分别迁移至 3/5/10 GB；旧自定义小时设置换算为等量 MiB，已有缓存不变。
+Fixed 128/256/512 MiB, 1/2/3/5/10 GiB, unlimited and custom MiB/GiB budgets. All limits cover subtitles and audio together; compression changes estimated speech duration, not the byte limit. Legacy 3/5/10-hour presets become 3/5/10 GiB; custom hours convert to equivalent MiB. Unlimited retains device storage safeguards.
+固定容量 128/256/512 MiB、1/2/3/5/10 GiB、無制限、MiB/GiB 指定。容量上限は字幕・音声の合計で、圧縮方式とは独立しています。旧3/5/10時間設定は3/5/10 GiBへ、旧カスタム時間は同等のMiBへ移行します。無制限でも端末の制限は残ります。
+
+4.9.17 — 关闭缓存时隐藏全部缓存管理选项，不读取持久缓存、不生成压缩缓存；Gemini 仍以源 PCM 播放并验证内容。临时预读保留。重新启用后恢复设置及已有缓存。切换开关仍会停止当前朗读。
+4.9.17 — Disabling the cache hides its controls and bypasses persistent cache lookup and audio encoding. Verified source PCM playback and transient prefetch remain available. Re-enable to restore previous settings and saved cache; toggling stops the current reading session.
+4.9.17 — キャッシュをオフにすると管理項目を非表示にし、永続キャッシュの読み込み・音声圧縮を行いません。検証済みの元 PCM 音声と一時的な先読みは利用可能です。再有効化すると設定と保存済みキャッシュが復元されます。切り替え時は読み上げを停止します。
+
+4.9.17 — 隐藏浏览器剩余配额估算，保留已存缓存、总配额、容量设置及存储不足保护。 / Removed remaining-quota display only; cache usage, total quota and write safeguards remain. / 残り割当容量の表示のみ削除。保存済み容量、総割当容量、容量不足時の保護は維持。
+
+4.9.17: Output language is the first setting and shared by translation and speech. OpenAI and Gemini key controls appear in their respective feature sections; interface language remains independent. Full-video caching can use both cloud services even when playback uses existing subtitles/system speech.
+
+4.9.17: One-click full cache uses up to 24 cues / 10,000 source characters per translation batch, one batch ahead, and adaptive Gemini Live concurrency, up to 10 desktop / 6 mobile. Each clip is still independently validated before storage. Recognized cloud rate limits reduce concurrency to one with one bounded retry. Playback lookahead is unchanged.
+全片缓存独立于预读时长，批量翻译并提前准备下一批；电脑最多10路、移动端6路自适应音频生成，逐句验证后保存，限流降为1路。
+
+4.9.17: Rolling audio workers reprioritize unscheduled cues on seek. Contiguous verified cache, measured successful generation throughput, local processing latency and rate limits control concurrency; ordinary playback is unchanged.
+
+4.9.17: bounded priority retries and failure categories for translation and cloud audio. Verified subtitle can temporarily use system speech on a failed current audio request. Invalid audio is never cached by the retry path.
+
+4.9.17: Independent, wrapped important notices (3 s; warnings 5 s), bounded queue and duplicate suppression. Full-cache retry/limit/completion notices stay separate from live progress. No changes to generation or cache validation.
+
+4.9.17: Live response validation no longer compares transcript wording with subtitle text. Optional transcription detects explicit error replies only. Missing transcription does not invalidate audio. Server interruptions, empty/invalid/silent PCM and incomplete turns are still rejected. Existing verified audio and backups remain compatible.
+
+4.9.17: Google Gemini TTS engine added: gemini-3.8-flash-lite-tts (default for TTS) and gemini-3.8-flash-tts. Uses existing Gemini key and documented Interactions API with 24 kHz mono PCM, independent model-keyed cache, response/PCM validation and existing retry/full-video pipeline. Live/system mode remains available. System voice full-video cache uses the saved Live model. No extra AI validation.
+
+4.9.26: Wait for current subtitle speech to finish before continuing video is checked by default. Explicit saved on/off preferences are preserved.
+
+4.9.26: External subtitle auto detection prioritizes explicit translated cues, matching visible native tracks and recognized player caption nodes. Numeric/Latin-only translated cues, aria-hidden rendered captions, adjacent lines, repeated cues and open shadow roots are supported. Unrecognized/cross-frame or closed-shadow subtitle layouts may still require manual selection.
+
+4.9.26: If external auto detection finds no valid subtitle after about 12 seconds of advancing playback, a nonblocking prompt offers manual selection, VTT/SRT import in the selected speech language, or continued auto detection. Dismissal lasts until restart or video change; pauses and seeks do not count. Imported translated files are session/video/language scoped and are read directly, without GPT translation. Original-language imports and full-video translation/cache remain in the GPT workflow.
+
+4.9.26: Start prepares the nearest timed/visible cue (validated audio and cache write) before auto-playing. DOM-only captions without visible text need playback to discover. Startup timeout 45s; absent timed track 5s. Browser autoplay restrictions still apply.
+
+4.9.26: Existing subtitle mode pins accepted text during cloud preparation when wait-for-speech is enabled. Holds the video until the audio is ready or the bounded retry/timeout falls back to local speech. Prepares the next visible cue while previous audio finishes. Non-wait mode retains strict timing.
+
+4.9.26: Both existing-subtitle and GPT-translated subtitle playback retain the selected cloud engine through retries. No automatic system voice substitution. On terminal failure, skip the unavailable audio, report the failure and release any external-subtitle generation hold. System voice is used only when explicitly selected. Valid late results may still be cached.
+
+4.9.26: Existing subtitle detection now considers explicit original/source cues as well as translation/target cues. Select matching language using cue-local metadata and conservative script/line heuristics; prefer matching translations, then matching original cues, native tracks and player DOM. Do not inherit a shared bilingual wrapper language into both cues. Multi-line joining supports separate nested wrappers and a larger video-relative gap, without merging source and translation roles. Visible bilingual overlays can supply context for an active matching hidden native track. Han-only text without language metadata remains ambiguous between Chinese and Japanese. No OCR, translation or extra API calls are added.
+
+4.9.26: Existing subtitles prefer a matching native text track or declared VTT/SRT file (ordinary browser fetch, no access bypass), with bounded speech prefetch and direct full caching without GPT. Real-time DOM fallback remains. No media stream extraction or automatic speech recognition.
+
+4.9.26: Existing timed subtitles now use the same playback scheduler as GPT translations, without GPT calls. Shared speech input normalization; pending-audio holds for both timed sources; clearer TTS error categories. DOM-only subtitles retain a pinned cue while waiting. No system-voice fallback.
+
+4.9.30: Restore visible subtitle priority. Use matching timeline only when not contradicted by on-screen captions; conflicting tracks no longer suppress DOM detection or drive full-video caching. Expand known subtitle bounds, accept explicit language metadata and neutral numeric cues. No changes to speech validation.
+
+4.9.30: Separate subtitle acquisition from playback and cache inspection. Visible-caption disagreements are recoverable; matching timed cues can resume. Audio callbacks use accepted text, not a new DOM scan. Missing current GPT translation uses a bounded wait when enabled; remove legacy three-cue startup hold. Preserve existing cache keys and retry policy.
+
+4.9.30: Shared timed subtitle reader for direct and GPT modes. Both can use browser tracks and declared VTT/SRT fallback; source language policy and imported file scope remain distinct. GPT raw cue boundaries and existing audio/translation cache formats are preserved. DOM-only direct captions retain the existing real-time path.
+
+4.9.32: Rename subtitle-source radio choices in all three interface languages. Show the saved subtitle/speech language selector only in existing-translation mode; GPT mode retains that same saved target language. No changes to API, audio or cache logic.
+
+4.9.32: Original subtitle language is auto-detected from track metadata or sampled text; no hardcoded English track priority. Translation target and existing cache keys remain unchanged.
+
+4.9.34: Rename to CastNote Universal – Subtitle Translator & Reader. Speech output can be disabled independently. GPT translation and translation-only full cache remain available; original video volume stays unchanged. Existing settings and cache format are retained.
+
+4.9.34 — independent language choices: existing subtitles Auto/English/Japanese/Chinese; GPT source Auto/English/Japanese/Chinese plus independently selectable target language (always visible). Auto detection prefers visible subtitle language and track metadata, then text heuristics; uncertain languages require manual selection in direct mode. Existing saved language is retained as the explicit direct choice on upgrade. No additional AI language-detection calls.
+
+4.9.35 — Subtitle position detection defaults to automatic every page load. Manual selection is a button, with a return-to-auto button available in manual or imported-file mode. Language choices, file import and the audio pipeline are unchanged.
+
+4.9.40: Existing subtitles reuse the ordinary bounded audio lookahead during startup and automatic holds. A nearby matching timed cue may supply future audio preparation while visible captions retain playback priority. DOM-only captions cannot be read ahead. No change to audio validation, API protocols, or cache keys.
+
+4.9.42: Existing-subtitle mode prefers the selected-language subtitle file or native timeline. Visible captions are a fallback, not a per-cue veto. Explicit manual selection and imported files are unchanged. A declared subtitle file is attempted even if native cues already exist; timed prefetch continues during automatic holds.
+
+4.9.42: YouTube public transcript panel (partial inferred timeline); plain TTML/DFXP import and declared track support. No private APIs or DRM bypass. Netflix/Immersive Translate remain real-time when no readable timeline exists.
+
+4.9.43: Remove YouTube transcript-panel adapter. Use public timed subtitle nodes (explicit start/end metadata) as a partial fallback; no private caches, media access or DRM bypass. Audio lookahead uses the selected 15–180 second window for Live and TTS, with 64 mobile / 128 desktop jobs max; all uses rolling 180 seconds (full-cache button for whole-video audio).
