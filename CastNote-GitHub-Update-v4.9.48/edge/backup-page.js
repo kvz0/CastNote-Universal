@@ -1,5 +1,0 @@
-"use strict";
-const I=globalThis.CastNoteI18n;let language='zh-CN';const picker=document.getElementById('uilang');
-function apply(l){language=I.normalize(l);document.documentElement.lang=language;picker.value=language;I.staticUI(document,language);const folder=document.getElementById('cn-backup-foldername');if(!folder.textContent||['未设置备份目录','バックアップ先未設定','No backup folder selected'].includes(folder.textContent))folder.textContent=I.t('未设置备份目录',language);}
-apply(language);chrome.storage.local.get('interfaceLanguage').then(r=>apply(r.interfaceLanguage)).catch(()=>{});picker.onchange=()=>{apply(picker.value);chrome.runtime.sendMessage({type:'set-interface-language',value:language}).catch(()=>{});};
-bindCastNoteBackup({root:document,lang:()=>language,translate:I.t,scope:()=>document.getElementById('cn-backup-scope').value,limit:async()=>{const r=await chrome.storage.local.get('readerPreferences');return CNCapacity.bytes(r.readerPreferences||{});},desktop:true,after:async()=>{document.getElementById('cn-backup-refresh').disabled=false;}});
